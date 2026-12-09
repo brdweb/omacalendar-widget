@@ -117,7 +117,7 @@ run_client_scenario() {
   printf 'IPC scenario passed: %s\n' "$scenario"
 }
 
-for scenario in happy fragmented oversized-frame invalid-response mutation-contract duplicate-mutation invalid-snapshot all-day-single-day gap sync-status offline restart incompatible late-start tasks ipc-2-1; do
+for scenario in happy fragmented oversized-frame invalid-response mutation-contract duplicate-mutation invalid-snapshot all-day-single-day zero-duration-event gap sync-status offline restart incompatible late-start tasks ipc-2-1; do
   run_client_scenario "$scenario"
 done
 

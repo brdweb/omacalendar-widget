@@ -116,7 +116,9 @@ Item {
     // single-day event with startDate === endDate instead of the exclusive
     // next-day endDate this app's own calendars use elsewhere. Treat that as
     // a valid one-day event rather than rejecting the whole snapshot over it.
-    return event.allDay ? end >= start : end > start
+    // Timed events may likewise end the instant they start (a deadline or
+    // kick-off marker); only an end before the start is malformed.
+    return end >= start
   }
 
   function _validateSnapshot(value) {

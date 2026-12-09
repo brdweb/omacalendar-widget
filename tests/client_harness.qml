@@ -122,6 +122,16 @@ Item {
         return
       }
 
+      if (root.scenario === "zero-duration-event") {
+        const markerEvent = client.snapshot.events.find(function(event) {
+          return event.id === "marker-1"
+        })
+        if (!markerEvent) root.fail("zero-duration timed event was dropped from the snapshot")
+        else if (client.snapshot.events.length !== 2) root.fail("zero-duration snapshot lost the other events")
+        else root.pass()
+        return
+      }
+
       if (root.scenario === "gap") {
         if (client.revision === 7 && root.phase === 0) {
           if (!root.validBaseline(client)) root.fail("gap baseline was invalid")
