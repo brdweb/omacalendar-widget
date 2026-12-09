@@ -6,6 +6,12 @@ begin.
 
 ## [Unreleased]
 
+### Fixed
+
+- Accept a timed event whose end equals its start. One such zero-length event
+  in the requested range made the widget reject the whole calendar snapshot,
+  so the bar lost Up Next and the popup showed no events.
+
 ## [1.0.0] - 2026-11-16
 
 - Qualify Omarchy theme references to avoid Qt Color type collisions.

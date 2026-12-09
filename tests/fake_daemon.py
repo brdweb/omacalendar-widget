@@ -212,6 +212,22 @@ class Fixture:
                 })
                 return Reply(result=with_all_day)
 
+            if self.scenario == "zero-duration-event":
+                # Providers allow a timed event whose end equals its start (a
+                # point-in-time marker such as a deadline or a kick-off). The
+                # client must accept the snapshot rather than reject it
+                # wholesale and lose every other event with it.
+                with_marker = snapshot(7)
+                with_marker["events"].append({
+                    "id": "marker-1",
+                    "localRevision": 7,
+                    "calendarId": "local",
+                    "title": "Zero-length marker",
+                    "start": "2026-08-28T15:00:00Z",
+                    "end": "2026-08-28T15:00:00Z",
+                })
+                return Reply(result=with_marker)
+
             if self.scenario == "sync-status":
                 if self.snapshot_number > 1 and "sinceRevision" in params:
                     return Reply(error={
