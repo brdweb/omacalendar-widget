@@ -59,9 +59,11 @@ CALENDAR_DAY_TOKENS = frozenset(str(day) for day in range(1, 32))
 FIXTURE_DATE_TIME_TOKENS = frozenset({"00", "09", "1100", "1400", "2026", "45m"})
 # Tesseract 5.5 currently merges nearby glyphs in the committed image. These
 # reviewed artifacts (including Agenda read as agends) are tolerated explicitly instead of weakening the entire
-# OCR result to a denylist.
+# OCR result to a denylist. Tesseract 5.5.5 reads the same image slightly
+# differently: 09:00 as 0900, 11:00 as 100, and two month-grid days as 32 and b.
 KNOWN_TESSERACT_NOISE_TOKENS = frozenset(
     {"agends", "0", "320", "330", "allday", "anew", "m", "vweek"}
+    | {"0900", "100", "32", "b"}
 )
 PRIVATE_TEXT_PATTERNS = (
     re.compile(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}", re.IGNORECASE),
