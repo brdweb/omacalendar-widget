@@ -18,8 +18,10 @@ if [[ $(git -C "${repository_root}" cat-file -t "${release_tag}" 2>/dev/null || 
   echo "${release_tag} must be an annotated tag" >&2
   exit 1
 fi
-if ! git -C "${repository_root}" cat-file tag "${release_tag}" | \
-  grep -Eq '^-----BEGIN (PGP|SSH) SIGNATURE-----$'; then
+# Read the tag object first: under pipefail, grep -q may exit before git has
+# finished writing, and the resulting SIGPIPE would fail the check.
+tag_object=$(git -C "${repository_root}" cat-file tag "${release_tag}")
+if ! grep -Eq '^-----BEGIN (PGP|SSH) SIGNATURE-----$' <<<"${tag_object}"; then
   echo "${release_tag} must carry a PGP or SSH signature" >&2
   exit 1
 fi
