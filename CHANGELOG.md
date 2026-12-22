@@ -4,7 +4,7 @@ All notable changes to the OmaCalendar widget are recorded here. The project
 follows Keep a Changelog and will use Semantic Versioning once public releases
 begin.
 
-## [1.1.0] - 2026-12-22
+## [1.2.0] - 2026-12-22
 
 ### Added
 
