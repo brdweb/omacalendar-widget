@@ -66,6 +66,10 @@ Item {
       readonly property var task: header ? null : modelData.task
       readonly property bool selected: !header && String(task.id) === root.selectedTaskId
       readonly property bool overdue: modelData.group === "overdue"
+      readonly property int depth: header ? 0 : Math.max(0, Number(modelData.depth || 0))
+      readonly property real indent: depth * Style.space(14)
+      readonly property string priorityLabel: header ? "" : Model.taskPriorityLabel(task.priority)
+      readonly property string priorityTier: header ? "" : Model.taskPriorityTier(task.priority)
       width: ListView.view.width
       height: header ? root.headerHeight : root.rowHeight
 
@@ -99,7 +103,7 @@ Item {
 
         Rectangle {
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(2)
+          anchors.leftMargin: Style.space(2) + row.indent
           anchors.verticalCenter: parent.verticalCenter
           width: Style.space(3)
           height: parent.height - Style.space(12)
@@ -110,7 +114,7 @@ Item {
         PanelActionButton {
           id: completeButton
           anchors.left: parent.left
-          anchors.leftMargin: Style.space(8)
+          anchors.leftMargin: Style.space(8) + row.indent
           anchors.verticalCenter: parent.verticalCenter
           iconText: "󰄱"
           tooltipText: row.modelData.readOnly ? "This list is read-only" : "Mark complete"
@@ -120,10 +124,28 @@ Item {
           onClicked: root.completeRequested(row.task)
         }
 
+        Text {
+          id: priorityBadge
+          textFormat: Text.PlainText
+          visible: !row.header && row.priorityLabel !== ""
+          anchors.right: parent.right
+          anchors.rightMargin: Style.space(8)
+          anchors.verticalCenter: parent.verticalCenter
+          text: row.priorityLabel
+          color: row.priorityTier === "high"
+            ? Commons.Color.urgent
+            : row.priorityTier === "medium"
+              ? Commons.Color.accent
+              : Qt.darker(root.foreground, 1.4)
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
+          font.bold: true
+        }
+
         Column {
           anchors.left: completeButton.right
           anchors.leftMargin: Style.space(6)
-          anchors.right: parent.right
+          anchors.right: priorityBadge.visible ? priorityBadge.left : parent.right
           anchors.rightMargin: Style.space(8)
           anchors.verticalCenter: parent.verticalCenter
           spacing: Style.space(1)
@@ -143,12 +165,7 @@ Item {
             textFormat: Text.PlainText
             width: parent.width
             visible: text !== ""
-            text: {
-              if (row.header) return ""
-              var values = [Model.taskDueLabel(row.task, root.today, Qt.locale())]
-              if (row.task.dirty) values.push("Syncing")
-              return values.filter(function(value) { return value !== "" }).join(" · ")
-            }
+            text: row.header ? "" : Model.taskSubtitle(row.task, root.today, Qt.locale())
             color: row.overdue ? Commons.Color.urgent : Qt.darker(root.foreground, 1.4)
             font.family: root.fontFamily
             font.pixelSize: Style.font.bodySmall

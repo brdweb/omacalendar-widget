@@ -2,12 +2,12 @@
 
 **Requires the full [OmaCalendar app](https://github.com/brdweb/omacalendar),
 installed separately.** Get the app from the
-[OmaCalendar downloads page](https://github.com/brdweb/omacalendar/releases/tag/v2.1.0)
+[OmaCalendar downloads page](https://github.com/brdweb/omacalendar/releases/tag/v2.2.0)
 and follow [Install the required OmaCalendar app](#install-the-required-omacalendar-app)
 below before installing this widget. The widget does not include the app or its
 background daemon.
 
-## OmaCalendar widget 1.0.0
+## OmaCalendar widget 1.1.0
 
 `org.omacalendar.widget` is the thin Omarchy Shell companion for OmaCalendar. It
 shows a configurable clock and Up Next summary in the bar, then opens
@@ -17,7 +17,7 @@ conflict resolution, and durable writes remain owned by `omacalendard`.
 
 ![OmaCalendar widget showing a month calendar and agenda populated with synthetic events](preview.png)
 
-The widget is released independently and targets OmaCalendar 2.1.0 over IPC 2.3.
+The widget is released independently and targets OmaCalendar 2.2.0 over IPC 2.4.
 It still works with OmaCalendar 1.x (IPC 2.0 and 2.1), without the Tasks view.
 
 ## Requirements
@@ -32,14 +32,14 @@ daemon through socket activation and reads its local cache.
 
 ## Install the required OmaCalendar app
 
-The widget targets the published OmaCalendar `2.1.0` app. See [release validation](docs/STABLE_ACCEPTANCE.md) for the tested scope and accepted limitations.
+The widget targets the published OmaCalendar `2.2.0` app. See [release validation](docs/STABLE_ACCEPTANCE.md) for the tested scope and accepted limitations.
 Download its checksummed, attested native Arch package, install it, and enable
 the on-demand daemon socket before installing the widget:
 
 ```bash
 set -euo pipefail
-app_version=2.1.0
-package="omacalendar-2.1.0-1-x86_64.pkg.tar.zst"
+app_version=2.2.0
+package="omacalendar-2.2.0-1-x86_64.pkg.tar.zst"
 release_url="https://github.com/brdweb/omacalendar/releases/download/v${app_version}"
 curl -fLO "${release_url}/${package}"
 curl -fLO "${release_url}/SHA256SUMS"
@@ -59,7 +59,7 @@ are in the app's
 
 ## Install a verified release archive
 
-For `v1.0.0`, the immutable public-install path is the
+For `v1.1.0`, the immutable public-install path is the
 source archive produced from that reviewed signed tag. Download it into an
 empty directory, verify its exact checksum plus both GitHub attestations,
 validate the extracted plugin, and only then place it in Omarchy's user plugin
@@ -67,7 +67,7 @@ directory:
 
 ```bash
 set -euo pipefail
-release_version=1.0.0
+release_version=1.1.0
 archive="omacalendar-widget-${release_version}-source.tar.gz"
 release_url="https://github.com/brdweb/omacalendar-widget/releases/download/v${release_version}"
 curl -fLO "${release_url}/${archive}"
@@ -312,7 +312,8 @@ widget add the `tasks` topic to `system.subscribe`:
   `enabled`). Tasks in disabled lists are not shown.
 - `tasks.list {includeCompleted: false, offset, limit}` is read page by page
   until `hasMore` is false (at most 2,000 tasks). The widget uses a task's `id`,
-  `listId`, `title`, `dueDate`, `dirty` and `localRevision`.
+  `listId`, `title`, `dueDate`, `dueUtc`, `priority`, `recurrenceRule`,
+  `parentId`, `dirty` and `localRevision`.
 - `tasks.update {task: {id, completed: true}, expectedLocalRevision}` completes
   a task, and `tasks.create {task: {title, listId}}` adds one. Task writes carry
   no `clientMutationId`, but share the widget's one-change-at-a-time guard.
@@ -327,6 +328,9 @@ The widget hands complex workflows to these registered desktop links:
 
 - `omacalendar://event/<id>`
 - `omacalendar://new`
+- `omacalendar://quick-add` *(IPC 2.4+)*
+- `omacalendar://tasks` *(IPC 2.4+)*
+- `omacalendar://reminders` *(IPC 2.4+)*
 - `omacalendar://conflicts`
 - `omacalendar://settings/accounts`
 
@@ -339,13 +343,16 @@ The widget hands complex workflows to these registered desktop links:
   overlapping events into readable side-by-side columns. Number keys `1`–`4`
   switch directly to Month, Day, Week, and Agenda.
 - Arrow keys move dates. `T` returns to today, `N` creates, `E` edits, `S` or
-  `/` searches, `C` opens the calendar filter, and `R` refreshes. Agenda items
-  open in the inline editor.
+  `/` searches, `C` opens the calendar filter, `R` refreshes, and `Q` opens
+  Quick Add in the desktop app (IPC 2.4+). Agenda items open in the inline
+  editor.
 - With OmaCalendar 2.0 or newer (IPC 2.2) a Tasks view (`5`) lists open tasks
   from the lists enabled in the app, grouped into Overdue, Today, Upcoming and
-  No date, and the header counts tasks due today or earlier. Up and Down move
-  the selection; `Enter` or `Space` marks the selected task complete, and `N`
-  adds a task to the device-only Tasks list. Tasks from read-only lists cannot
+  No date (displaying due times, priority badges, repeat labels, and nested
+  subtasks when the daemon provides them), and the header counts tasks due
+  today or earlier. Up and Down move the selection; `Enter` or `Space` marks
+  the selected task complete, `N` adds a task to the device-only Tasks list,
+  and `O` opens Tasks in the desktop app. Tasks from read-only lists cannot
   be completed; editing, due dates and deleting stay in the desktop app. With
   an older app the view is hidden.
   Search exposes dedicated Clear and Close buttons; `Escape` also clears and

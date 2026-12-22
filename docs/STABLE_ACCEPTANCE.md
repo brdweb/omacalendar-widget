@@ -1,7 +1,7 @@
 # Release validation
 
-Widget 1.0.0 targets OmaCalendar 2.1.0 / IPC 2.3. The owner explicitly approved public release after local installation and disclosure of the remaining live-test limitations. Historical 0.2.0 acceptance remains
-in Git history and does not approve the changed runtime.
+Widget 1.1.0 targets OmaCalendar 2.2.0 / IPC 2.4. Release acceptance remains pending. Historical 1.0.0 and 0.2.0 acceptance remain
+in Git history and do not approve the changed runtime.
 
 Run `tests/run-portable.sh` and `tests/run.sh` against synthetic fixture data.
 Record the tested commit and evidence in `stable-acceptance.json`. Repeat
@@ -15,10 +15,10 @@ Promote the release-only install branch only to that verified commit.
 
 The app installer update follows the signed widget tag: update both pins in
 `src/app/appcontroller.cpp` and `scripts/omacalendar-widgetctl`, their contract
-tests, compatibility docs and changelog to v1.0.0 and its exact commit.
+tests, compatibility docs and changelog to v1.1.0 and its exact commit.
 Do not invent a commit or change the installer to an unpublished target.
 
-## Candidate validation (2026-11-15)
+## Previous release validation (1.0.0, 2026-11-15)
 
 - Portable suite passes, including 27 model tests, release contracts and syntax.
 - Signed published app contract verified: v2.1.0, commit
