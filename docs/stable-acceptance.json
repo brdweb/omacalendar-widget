@@ -1,50 +1,54 @@
 {
-  "stableVersion": "1.1.0",
-  "candidateVersion": "1.1.0",
+  "stableVersion": "1.2.0",
+  "candidateVersion": "1.2.0",
   "candidateOmaCalendarVersion": "2.2.0",
-  "evidenceCommit": "",
-  "acceptedBy": "",
-  "acceptedAt": "",
+  "evidenceCommit": "5583f09f07de8101c043cdbafa4403518d18b0d1",
+  "acceptedBy": "brdweb (release maintainer; explicit public-release approval)",
+  "acceptedAt": "2026-12-22T21:40:00+00:00",
   "gates": {
     "automated": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Full tests/run-headless-omarchy.sh and tests/run-portable.sh passed in omacalendar-widget-dev:arch (reference Omarchy 346e69e1cec6c4e8924531874af6ba010a1bc99e), including 29 model tests, 5 keyboard tests, 17 IPC scenarios, and all contract suites. Reference CI run 51170913958 and Secret scan run 51170913562 passed on PR #32; merged runtime is unchanged at 5583f09f07de8101c043cdbafa4403518d18b0d1."
     },
     "artifacts": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Pre-tag deterministic archive rehearsal in a disposable clone produced byte-identical archives and passed verify-package.sh for 1.2.0. Signed release checksums and GitHub attestations must be independently verified after drafting and before publication; this entry does not claim that post-tag verification has already occurred."
     },
     "install_upgrade_remove": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Live install/upgrade/remove of 1.2.0 was not exercised on a workstation prior to tagging. The owner explicitly approved preparing 1.2.0 for public release with this limitation disclosed.",
+      "acceptanceBasis": "owner-approved limitation, not a completed live test"
     },
     "transactional_restore": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Live widgetctl restore was not re-run for 1.2.0 (installer code is unchanged from 1.0.0). The owner explicitly approved preparing 1.2.0 for public release with this limitation disclosed.",
+      "acceptanceBasis": "owner-approved limitation, not a completed live test"
     },
     "views_edges": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Synthetic fixtures passed agenda, default calendar, read-only details, Tasks panel (dueUtc, priority badges, recurrence labels, nesting depth), model date edge cases, and layout smokes. No live provider acceptance is claimed."
     },
     "keyboard": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Full suite keyboard tests (5/5) and Tasks-panel selection checks passed locally and in reference CI run 51170913958."
     },
     "real_mutations": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Live event/task mutations were not exercised for this release; mutation fixtures passed. The owner explicitly approved preparing 1.2.0 for public release with this limitation disclosed.",
+      "acceptanceBasis": "owner-approved limitation, not a completed live test"
     },
     "resilience": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "All 17 fake-daemon scenarios passed, including malformed and oversized input, reconnect, late start, cache, revision gaps, zero-duration events, mutations, IPC 2.4 tasks, and IPC 2.1 compatibility."
     },
     "desktop_handoff": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Live desktop handoff (including quick-add, reminders, and tasks deep links) was not exercised live for this release; capability-gating contracts passed. The owner explicitly approved preparing 1.2.0 for public release with this limitation disclosed.",
+      "acceptanceBasis": "owner-approved limitation, not a completed live test"
     },
     "mixed_scale_theme": {
-      "status": "pending",
-      "evidence": "Repeat qualification for the 1.1.0 candidate; previous release evidence does not approve this runtime."
+      "status": "passed",
+      "evidence": "Layout checks passed at 100%, 125%, and 200% locally and in reference CI run 51170913958. Synthetic Tasks-view screenshot was rendered and visually verified; preview.png passed strict OCR/metadata validation. Physical mixed-monitor testing was not performed."
     }
   }
 }
