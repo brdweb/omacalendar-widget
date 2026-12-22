@@ -485,6 +485,10 @@ Panel {
         else if (text === "5") root.setViewMode("tasks")
         else if (text === "[") root.moveMonth(-1)
         else if (text === "]") root.moveMonth(1)
+        else if ((text === "q" || text === "Q") && daemonClient.desktopShortcutsV24Supported)
+          root.openDesktop("quick-add")
+        else if ((text === "o" || text === "O") && root.viewMode === "tasks")
+          root.openDesktop(daemonClient.desktopShortcutsV24Supported ? "tasks" : "")
         else if (text === "e" || text === "E") {
           if (root.viewMode !== "tasks" && root.selectedEvent) root.beginEdit(root.selectedEvent)
         }
@@ -600,6 +604,24 @@ Panel {
             Row {
               id: headerActions
               spacing: Style.space(4)
+
+              PanelActionButton {
+                visible: daemonClient.desktopShortcutsV24Supported
+                iconText: "󰐕"
+                tooltipText: "Quick Add in OmaCalendar"
+                foreground: root.contentForeground
+                focusable: true
+                onClicked: root.openDesktop("quick-add")
+              }
+
+              PanelActionButton {
+                visible: daemonClient.desktopShortcutsV24Supported
+                iconText: "󰂚"
+                tooltipText: "Reminders in OmaCalendar"
+                foreground: root.contentForeground
+                focusable: true
+                onClicked: root.openDesktop("reminders")
+              }
 
               PanelActionButton {
                 iconText: "󰑓"
@@ -1000,6 +1022,7 @@ Panel {
               TextField {
                 id: taskField
                 width: parent.width - addTaskButton.implicitWidth - parent.spacing
+                  - (openTasksButton.visible ? openTasksButton.implicitWidth + parent.spacing : 0)
                 placeholderText: root.newTaskListId !== ""
                   ? "Add a task to " + root.newTaskListName : "No task list accepts new tasks"
                 foreground: root.contentForeground
@@ -1023,6 +1046,16 @@ Panel {
                 enabled: root.canAddTask && taskField.text.trim() !== ""
                   && daemonClient.activeMutationId === ""
                 onClicked: root.addTask()
+              }
+
+              PanelActionButton {
+                id: openTasksButton
+                visible: daemonClient.desktopShortcutsV24Supported
+                iconText: "󰏌"
+                tooltipText: "Open Tasks in OmaCalendar"
+                foreground: root.contentForeground
+                focusable: true
+                onClicked: root.openDesktop("tasks")
               }
             }
 

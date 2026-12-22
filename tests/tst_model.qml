@@ -274,8 +274,66 @@ TestCase {
     compare(Model.taskDueLabel({ dueDate: "2026-08-29" }, today, null), "Tomorrow")
     compare(Model.taskDueLabel({ dueDate: "2026-08-27" }, today, null), "Yesterday")
     compare(Model.taskDueLabel({ dueDate: "2026-09-10" }, today, null), "2026-09-10")
+    var timed = new Date(2026, 7, 28, 14, 30, 0)
+    compare(Model.taskDueLabel({ dueDate: "2026-08-28", dueUtc: timed.toISOString() }, today, null), "Today · 14:30")
+    compare(Model.taskDueLabel({ dueDate: "2026-08-28", dueUtc: "2026-08-28" }, today, null), "Today")
+    compare(Model.taskDueLabel({ dueDate: "2026-08-28", dueUtc: "invalid" }, today, null), "Today")
     compare(Model.taskDueLabel({ dueDate: "" }, today, null), "")
     compare(Model.taskDueLabel({ dueDate: "2026-02-31" }, today, null), "")
+  }
+
+  function test_taskPriorityRecurrenceAndSubtitle() {
+    compare(Model.taskPriorityTier(0), "")
+    compare(Model.taskPriorityTier(1), "high")
+    compare(Model.taskPriorityTier(4), "high")
+    compare(Model.taskPriorityTier(5), "medium")
+    compare(Model.taskPriorityTier(6), "low")
+    compare(Model.taskPriorityTier(9), "low")
+    compare(Model.taskPriorityTier(10), "")
+    compare(Model.taskPriorityTier(-1), "")
+    compare(Model.taskPriorityTier("bad"), "")
+    compare(Model.taskPriorityLabel(2), "High")
+    compare(Model.taskPriorityLabel(5), "Med")
+    compare(Model.taskPriorityLabel(8), "Low")
+    compare(Model.taskPriorityLabel(0), "")
+
+    compare(Model.taskRecurrenceLabel(""), "")
+    compare(Model.taskRecurrenceLabel("FREQ=DAILY"), "Daily")
+    compare(Model.taskRecurrenceLabel("RRULE:FREQ=WEEKLY"), "Weekly")
+    compare(Model.taskRecurrenceLabel("FREQ=MONTHLY"), "Monthly")
+    compare(Model.taskRecurrenceLabel("FREQ=YEARLY"), "Yearly")
+    compare(Model.taskRecurrenceLabel("FREQ=DAILY;INTERVAL=2"), "Repeats")
+    compare(Model.taskRecurrenceLabel("FREQ=HOURLY"), "Repeats")
+
+    var today = new Date(2026, 7, 28, 12, 0, 0)
+    var timed = new Date(2026, 7, 28, 9, 5, 0)
+    compare(Model.taskSubtitle({
+      dueDate: "2026-08-28",
+      dueUtc: timed.toISOString(),
+      recurrenceRule: "FREQ=WEEKLY",
+      dirty: true
+    }, today, null), "Today · 09:05 · Weekly · Syncing")
+  }
+
+  function test_taskRowsNestSubtasksAndSortByDueUtc() {
+    var lists = [{ id: "local-tasks", color: "#112233", enabled: true, readOnly: false }]
+    var rows = Model.taskRows([
+      { id: "late", listId: "local-tasks", title: "Late", dueDate: "2026-08-28", dueUtc: "2026-08-28T16:00:00Z" },
+      { id: "untimed", listId: "local-tasks", title: "Untimed", dueDate: "2026-08-28" },
+      { id: "early", listId: "local-tasks", title: "Early", dueDate: "2026-08-28", dueUtc: "2026-08-28T09:00:00Z" },
+      { id: "c1", listId: "local-tasks", title: "Child 1", dueDate: "2026-08-28", parentId: "early" },
+      { id: "c2", listId: "local-tasks", title: "Child 2", dueDate: "2026-08-28", parentId: "c1" },
+      { id: "c3", listId: "local-tasks", title: "Child 3", dueDate: "2026-08-28", parentId: "c2" },
+      { id: "c4", listId: "local-tasks", title: "Child 4", dueDate: "2026-08-28", parentId: "c3" },
+      { id: "orphan-parent", listId: "local-tasks", title: "Cross group", dueDate: "2026-08-28", parentId: "future-parent" },
+      { id: "future-parent", listId: "local-tasks", title: "Future parent", dueDate: "2026-09-01" },
+      { id: "cyc-a", listId: "local-tasks", title: "Cycle A", dueDate: "", parentId: "cyc-b" },
+      { id: "cyc-b", listId: "local-tasks", title: "Cycle B", dueDate: "", parentId: "cyc-a" }
+    ], lists, "2026-08-28")
+    var taskOnly = rows.filter(function(row) { return row.kind === "task" })
+    var summary = taskOnly.map(function(row) { return row.task.id + "@" + row.depth })
+    compare(summary.join(","),
+      "early@0,c1@1,c2@2,c3@3,c4@3,late@0,orphan-parent@0,untimed@0,future-parent@0,cyc-a@0,cyc-b@0")
   }
 
   function test_defaultTaskListPrefersTheDeviceList() {

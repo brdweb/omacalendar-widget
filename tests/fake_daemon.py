@@ -101,6 +101,13 @@ TASK_METHODS = [
     "tasks.update",
 ]
 
+IPC_2_4_METHODS = [
+    "taskLists.upsert",
+    "taskLists.remove",
+    "tasks.move",
+    "ics.update",
+]
+
 TASK_LISTS = [
     {"id": "local-tasks", "name": "Tasks", "color": "#7aa2f7", "readOnly": False, "enabled": True},
     {"id": "shared", "name": "Shared", "color": "#9ece6a", "readOnly": True, "enabled": True},
@@ -108,18 +115,29 @@ TASK_LISTS = [
 ]
 
 
-def fixture_task(task_id: str, list_id: str, title: str, due: str, revision: int) -> dict[str, Any]:
+def fixture_task(
+    task_id: str,
+    list_id: str,
+    title: str,
+    due: str,
+    revision: int,
+    due_utc: str = "",
+    priority: int = 0,
+    recurrence_rule: str = "",
+    parent_id: str = "",
+) -> dict[str, Any]:
     return {
         "id": task_id,
         "listId": list_id,
         "title": title,
         "notes": "",
         "dueDate": due,
-        "dueUtc": "",
+        "dueUtc": due_utc,
         "completed": False,
         "completedAt": "",
-        "priority": 0,
-        "parentId": "",
+        "priority": priority,
+        "recurrenceRule": recurrence_rule,
+        "parentId": parent_id,
         "position": "",
         "dirty": False,
         "localRevision": revision,
@@ -143,7 +161,16 @@ class Fixture:
         self.snapshot_number = 0
         self.subscribed_to_tasks = False
         self.tasks = [
-            fixture_task("task-overdue", "local-tasks", "Overdue fixture", "2026-08-20", 3),
+            fixture_task(
+                "task-overdue",
+                "local-tasks",
+                "Overdue fixture",
+                "2026-08-20",
+                3,
+                due_utc="2026-08-20T14:30:00Z",
+                priority=1,
+                recurrence_rule="FREQ=WEEKLY",
+            ),
             fixture_task("task-shared", "shared", "Shared fixture", "2026-08-28", 1),
             fixture_task("task-undated", "local-tasks", "Undated fixture", "", 1),
             fixture_task("task-hidden", "hidden", "Hidden fixture", "2026-08-28", 1),
@@ -169,8 +196,8 @@ class Fixture:
             return Reply(result={
                 "server": "omacalendard-test",
                 "protocolMajor": major,
-                "protocolMinor": 1 if legacy else 3,
-                "methods": (METHODS if without_tasks else METHODS + TASK_METHODS + ["settings.getMany"]),
+                "protocolMinor": 1 if legacy else 4,
+                "methods": (METHODS if without_tasks else METHODS + TASK_METHODS + IPC_2_4_METHODS + ["settings.getMany"]),
             })
 
         if method == "settings.getMany":

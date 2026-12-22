@@ -520,7 +520,65 @@ function compareTasks(left, right) {
     if (!rightDue) return -1
     return leftDue < rightDue ? -1 : 1
   }
+  if (leftDue) {
+    var leftTime = taskDueUtcTime(left)
+    var rightTime = taskDueUtcTime(right)
+    if (leftTime !== rightTime) {
+      if (leftTime === null) return 1
+      if (rightTime === null) return -1
+      return leftTime - rightTime
+    }
+  }
   return String(left.title || "").localeCompare(String(right.title || ""))
+}
+
+function taskDueUtcTime(task) {
+  var raw = String(task && task.dueUtc || "").trim()
+  if (!raw || /^\d{4}-\d{2}-\d{2}$/.test(raw)) return null
+  var parsed = parseDate(raw)
+  return parsed ? parsed.getTime() : null
+}
+
+// Orders tasks inside one group so subtasks appear directly under their
+// parent when both live in the same group. Cycle-safe.
+function nestTaskMembers(members) {
+  var byId = {}
+  var childrenByParent = {}
+  for (var index = 0; index < members.length; index++)
+    byId[String(members[index].id)] = members[index]
+  var roots = []
+  for (var memberIndex = 0; memberIndex < members.length; memberIndex++) {
+    var task = members[memberIndex]
+    var parentId = String(task.parentId || "")
+    if (parentId && parentId !== String(task.id) && byId[parentId]) {
+      if (!childrenByParent[parentId]) childrenByParent[parentId] = []
+      childrenByParent[parentId].push(task)
+    } else {
+      roots.push(task)
+    }
+  }
+  var ordered = []
+  var visited = {}
+  function visit(item, depth) {
+    var id = String(item.id)
+    if (visited[id]) return
+    visited[id] = true
+    ordered.push({ task: item, depth: Math.min(depth, 3) })
+    var children = childrenByParent[id] || []
+    for (var childIndex = 0; childIndex < children.length; childIndex++)
+      visit(children[childIndex], depth + 1)
+  }
+  for (var rootIndex = 0; rootIndex < roots.length; rootIndex++)
+    visit(roots[rootIndex], 0)
+  for (var cycleIndex = 0; cycleIndex < members.length; cycleIndex++) {
+    var cycleItem = members[cycleIndex]
+    var cycleId = String(cycleItem.id)
+    if (!visited[cycleId]) {
+      visited[cycleId] = true
+      ordered.push({ task: cycleItem, depth: 0 })
+    }
+  }
+  return ordered
 }
 
 function taskGroupLabel(key) {
@@ -531,8 +589,8 @@ function taskGroupLabel(key) {
 }
 
 // Rows for the Tasks view: {kind: "header", key, label, count} followed by
-// {kind: "task", task, group, color, readOnly}. Open tasks only; completed
-// tasks leave the view once the daemon confirms the change.
+// {kind: "task", task, group, color, readOnly, depth}. Open tasks only;
+// completed tasks leave the view once the daemon confirms the change.
 function taskRows(tasks, lists, todayKey) {
   var byId = taskListsById(lists)
   var order = ["overdue", "today", "upcoming", "undated"]
@@ -550,15 +608,18 @@ function taskRows(tasks, lists, todayKey) {
     var members = groups[groupKey]
     if (!members || members.length === 0) continue
     members.sort(compareTasks)
+    var nested = nestTaskMembers(members)
     rows.push({ kind: "header", key: groupKey, label: taskGroupLabel(groupKey), count: members.length })
-    for (var memberIndex = 0; memberIndex < members.length; memberIndex++) {
-      var list = byId[String(members[memberIndex].listId)]
+    for (var memberIndex = 0; memberIndex < nested.length; memberIndex++) {
+      var item = nested[memberIndex]
+      var list = byId[String(item.task.listId)]
       rows.push({
         kind: "task",
-        task: members[memberIndex],
+        task: item.task,
         group: groupKey,
         color: String(list.color || ""),
-        readOnly: list.readOnly === true
+        readOnly: list.readOnly === true,
+        depth: item.depth
       })
     }
   }
@@ -576,16 +637,71 @@ function dueTaskCount(tasks, lists, todayKey) {
   return count
 }
 
+function taskDueTimeLabel(task, locale) {
+  var raw = String(task && task.dueUtc || "").trim()
+  if (!raw || /^\d{4}-\d{2}-\d{2}$/.test(raw)) return ""
+  var parsed = parseDate(raw)
+  if (!parsed) return ""
+  if (locale) return parsed.toLocaleTimeString(locale, Locale.ShortFormat)
+  return pad(parsed.getHours()) + ":" + pad(parsed.getMinutes())
+}
+
 function taskDueLabel(task, today, locale) {
   var due = parseDate(String(task && task.dueDate || ""))
   if (!due) return ""
   var todayKey = dateKey(today)
   var key = dateKey(due)
-  if (key === todayKey) return "Today"
-  if (key === dateKey(addDays(today, 1))) return "Tomorrow"
-  if (key === dateKey(addDays(today, -1))) return "Yesterday"
-  var format = due.getFullYear() === today.getFullYear() ? "ddd, MMM d" : "MMM d, yyyy"
-  return locale ? due.toLocaleDateString(locale, format) : key
+  var label
+  if (key === todayKey) label = "Today"
+  else if (key === dateKey(addDays(today, 1))) label = "Tomorrow"
+  else if (key === dateKey(addDays(today, -1))) label = "Yesterday"
+  else {
+    var format = due.getFullYear() === today.getFullYear() ? "ddd, MMM d" : "MMM d, yyyy"
+    label = locale ? due.toLocaleDateString(locale, format) : key
+  }
+  var timeText = taskDueTimeLabel(task, locale)
+  return timeText ? label + " · " + timeText : label
+}
+
+function taskPriorityTier(priority) {
+  var numeric = Number(priority)
+  if (!isFinite(numeric) || numeric <= 0 || numeric > 9) return ""
+  var level = Math.floor(numeric)
+  if (level >= 1 && level <= 4) return "high"
+  if (level === 5) return "medium"
+  if (level >= 6 && level <= 9) return "low"
+  return ""
+}
+
+function taskPriorityLabel(priority) {
+  var tier = taskPriorityTier(priority)
+  if (tier === "high") return "High"
+  if (tier === "medium") return "Med"
+  if (tier === "low") return "Low"
+  return ""
+}
+
+function taskRecurrenceLabel(rule) {
+  var normalized = String(rule || "").trim().replace(/^RRULE:/i, "").trim().toUpperCase()
+  if (!normalized) return ""
+  var intervalMatch = normalized.match(/(?:^|;)INTERVAL=(\d+)(?:;|$)/)
+  if (intervalMatch && Number(intervalMatch[1]) > 1) return "Repeats"
+  var freqMatch = normalized.match(/(?:^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(?:;|$)/)
+  if (!freqMatch) return "Repeats"
+  if (freqMatch[1] === "DAILY") return "Daily"
+  if (freqMatch[1] === "WEEKLY") return "Weekly"
+  if (freqMatch[1] === "MONTHLY") return "Monthly"
+  if (freqMatch[1] === "YEARLY") return "Yearly"
+  return "Repeats"
+}
+
+function taskSubtitle(task, today, locale) {
+  var parts = [
+    taskDueLabel(task, today, locale),
+    taskRecurrenceLabel(task && task.recurrenceRule),
+    task && task.dirty ? "Syncing" : ""
+  ]
+  return parts.filter(function(value) { return value !== "" }).join(" · ")
 }
 
 // New tasks go to the device-only list, as in the app, unless it is hidden or

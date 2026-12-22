@@ -102,6 +102,8 @@ Item {
       if (root.scenario === "ipc-2-1") {
         if (client.tasksSupported || client.taskLists.length !== 0 || client.tasks.length !== 0) {
           root.fail("an IPC 2.1 daemon was treated as offering tasks")
+        } else if (client.desktopShortcutsV24Supported) {
+          root.fail("an IPC 2.1 daemon enabled IPC 2.4 shortcuts")
         } else if (client.stateDetail.indexOf("Live updates unavailable") !== -1) {
           root.fail("the widget subscribed an IPC 2.1 daemon to the tasks topic")
         } else {
@@ -248,6 +250,10 @@ Item {
       if (root.scenario !== "tasks") return
       var ids = client.tasks.map(function(task) { return task.id })
       if (root.phase === 0) {
+        if (!client.desktopShortcutsV24Supported) {
+          root.fail("an IPC 2.4 daemon did not enable IPC 2.4 shortcuts")
+          return
+        }
         if (ids.join(",") !== "task-overdue,task-shared,task-undated,task-hidden") {
           root.fail("paged task read was incomplete: " + ids.join(","))
           return

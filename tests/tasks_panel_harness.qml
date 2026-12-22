@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import ".." as Oma
+import "../CalendarModel.js" as Model
 
 ShellRoot {
   id: root
@@ -82,6 +83,10 @@ ShellRoot {
           root.fail("an IPC 2.2 daemon did not enable the Tasks view")
           return
         }
+        if (!target.client.desktopShortcutsV24Supported) {
+          root.fail("an IPC 2.4 daemon did not enable IPC 2.4 shortcuts")
+          return
+        }
         target.setViewMode("tasks")
         if (target.viewMode !== "tasks") {
           root.fail("the Tasks view did not open")
@@ -89,6 +94,16 @@ ShellRoot {
         }
         if (root.taskIds(target) !== "task-overdue,task-shared,task-undated") {
           root.fail("unexpected open tasks: " + root.taskIds(target))
+          return
+        }
+        const firstTaskRow = target.taskRows.find(function(row) { return row.kind === "task" })
+        if (!firstTaskRow || firstTaskRow.depth !== 0) {
+          root.fail("taskRows did not expose nesting depth")
+          return
+        }
+        const overdueSubtitle = Model.taskSubtitle(firstTaskRow.task, target.today, null)
+        if (overdueSubtitle.indexOf("Weekly") === -1 || overdueSubtitle.indexOf(":") === -1) {
+          root.fail("overdue task subtitle omitted due time or repeat label: " + overdueSubtitle)
           return
         }
         if (target.selectedTaskIndex !== 0 || target.dueTaskCount !== 2) {

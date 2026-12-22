@@ -68,6 +68,8 @@ Item {
   property var tasks: []
   property int taskGeneration: 0
   readonly property bool tasksSupported: supports("taskLists.list") && supports("tasks.list")
+  readonly property bool desktopShortcutsV24Supported: connectionState === "ready"
+    && (Number(serverInfo.protocolMinor || 0) >= 4 || supports("tasks.move") || supports("ics.update"))
 
   signal snapshotUpdated()
   signal tasksUpdated()
@@ -159,6 +161,9 @@ Item {
       && String(task.title || "").length <= maximumTitleLength
       && String(task.notes || "").length <= maximumNotesLength
       && _validDateKey(task.dueDate)
+      && String(task.dueUtc || "").length <= 128
+      && String(task.recurrenceRule || "").length <= maximumTitleLength
+      && String(task.parentId || "").length <= 512
   }
 
   function _validEnum(value, values) {

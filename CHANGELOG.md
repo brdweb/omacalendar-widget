@@ -4,7 +4,24 @@ All notable changes to the OmaCalendar widget are recorded here. The project
 follows Keep a Changelog and will use Semantic Versioning once public releases
 begin.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-22
+
+### Added
+
+- Show task due times (`dueUtc`), priority badges (`High`/`Med`/`Low`), repeat
+  labels (`Daily`, `Weekly`, `Monthly`, `Yearly`, or `Repeats`), and cycle-safe
+  subtask nesting in the Tasks view.
+- Add IPC 2.4 capability-gated desktop shortcut buttons for Quick Add
+  (`omacalendar://quick-add`), Reminders (`omacalendar://reminders`), and Tasks
+  (`omacalendar://tasks`), plus keyboard shortcuts `Q` (Quick Add) and `O`
+  (open Tasks in the desktop app).
+
+### Changed
+
+- Target OmaCalendar 2.2.0 / IPC 2.4 while retaining IPC 2.0 compatibility.
+- Sort same-day tasks chronologically by `dueUtc` before title.
+- Validate optional task `dueUtc`, `recurrenceRule`, and `parentId` lengths in
+  the IPC client.
 
 ### Fixed
 
